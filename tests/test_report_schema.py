@@ -109,31 +109,36 @@ def test_all_headers_and_documentation():
     workbook.close()
 
 
-def test_complete_lists_and_aliases():
+@pytest.mark.parametrize("delimiter", [",", ";"])
+def test_complete_lists_and_aliases(delimiter):
     items = [f"item{i}" for i in range(75)]
     row = {
         "Sample": "sequence name",
-        "S_aaSubstitutions": ",".join(items),
-        "S_aaSubstitutions_1": ",".join(items[:22]),
-        "S_aaSubstitutions_4": ",".join(items[66:]),
-        "NC_Genome_MixedSites": "0",
+        "S_aaSubstitutions": delimiter.join(items),
+        "S_aaSubstitutions_1": delimiter.join(items[:22]),
+        "S_aaSubstitutions_4": delimiter.join(items[66:]),
+        "NC_Genome_MixedSites": "2",
         "qc.mixedSites.totalMixedSites": "0",
         "GISAID_Comment": "",
         "GISAID_Kommentar": "Review",
         "coverage": "0.9500",
         "QC_overall_pct": "95",
-        "coverage_stats": "0.9500",
+        "coverage_stats": "0.96",
     }
     fields, [result] = schema.export_table((list(row), [row]), "fasta")
     assert result == {
         "fasta_sample_name": "sequence name",
-        "nextclade_s_aa_substitutions": ",".join(items),
+        "nextclade_s_aa_substitutions": delimiter.join(items),
+        "nextclade_reported_mixed_site_count": "2",
         "nextclade_genome_mixed_site_count": "0",
         "gisaid_review_flag": "Review",
         "nextclade_genome_coverage_fraction": "0.9500",
         "qc_genome_coverage_pct": "95",
+        "nextclade_stats_genome_coverage_fraction": "0.96",
     }
     restored = schema.legacy_table((fields, [result]), "fasta")[1][0]
+    for key in ("coverage", "coverage_stats", "NC_Genome_MixedSites", "qc.mixedSites.totalMixedSites"):
+        assert restored[key] == row[key]
     assert restored["S_aaSubstitutions_4"] == row["S_aaSubstitutions_4"]
     assert restored["GISAID_Kommentar"] == restored["GISAID_Comment"] == "Review"
 
@@ -142,7 +147,6 @@ def test_complete_lists_and_aliases():
     "extra",
     [
         {"GISAID_Kommentar": "Review", "GISAID_Comment": "NA"},
-        {"coverage": "0.95", "coverage_stats": "95"},
         {"S_aaSubstitutions_1": "extra"},
         {"ORF1a_aaSubstitutions": "first", "ORF1a_aaSubstitutions_2": "second"},
     ],

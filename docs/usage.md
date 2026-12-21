@@ -18,8 +18,13 @@ FASTQ reports stay in `report/` and FASTA reports in `reportfasta/`. The option 
 The FASTQ `Sample` becomes `sample_id`. FASTA `Sample` is the supplied sequence name and becomes `fasta_sample_name`.
 Use `--mode fasta` for those CSVs in the standalone commands below.
 
-Matching aliases share a column. An empty cell can take the other value. Conflicting nonempty aliases stop conversion.
-The S and ORF1a display columns are removed only after checking their contents against the complete comma-separated lists.
+The SC2 database updater lives in `ngs_scripts/sarsseq/master_csv`. The routine wrappers in `ngs_scripts/sarsseq/` use the same LabWare share and directory as FluSeq. They read `NGS_PREP_SC2_report.csv` and update `SC2/master.csv`.
+Install the matching importer before selecting `v2`. With `both`, the updater reads the original report once and ignores `report_v2/`.
+Running Nextflow directly or using this repository's standalone wrapper leaves the SC2 master update to the routine wrappers.
+
+The two coverage columns and the two mixed-site columns stay separate so the database and QC checks can retain disagreements.
+Only `GISAID_Comment` and `GISAID_Kommentar` share a column. An empty cell can take the other value. Conflicting nonempty aliases stop conversion.
+The S and ORF1a display columns are removed only after checking their contents against the complete lists. The adapter preserves the original semicolon or comma separators.
 A legacy import restores the aliases and recreates display groups from those lists. It may add optional aliases and fill their blank cells.
 
 See the [header mapping](report_schema_v2.md) or [filterable workbook](report_schema_v2.xlsx).

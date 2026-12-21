@@ -26,7 +26,7 @@ def unit(name):
     if name.endswith("_date"):
         return "YYYY-MM-DD"
     if name.endswith(("_aa_substitutions", "_aa_deletions", "_aa_insertions")):
-        return "Comma-separated list"
+        return "Semicolon or comma list"
     if name == "nextclade_cds_coverage_fractions":
         return "Gene and fraction pairs"
     if name.endswith("_reported_mutations"):
@@ -47,7 +47,7 @@ def rows():
         yield old, new, unit(new), action
         for part, parent in schema.PARTS.items():
             if parent == old:
-                yield part, new, "Comma-separated list", "Check display part"
+                yield part, new, unit(new), "Check display part"
 
 
 def markdown(records):

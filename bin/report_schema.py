@@ -26,10 +26,10 @@ PROJECT = {
     "partiallyAliased": "nextclade_partially_aliased_lineage",
     "clade_nextstrain": "nextclade_nextstrain_clade",
     "clade_who": "nextclade_who_clade",
-    "NC_Genome_MixedSites": "nextclade_genome_mixed_site_count",
+    "NC_Genome_MixedSites": "nextclade_reported_mixed_site_count",
     "NC_Genome_QC": "nextclade_genome_qc_status",
     "NC_Genome_frameShifts": "nextclade_genome_frameshifts",
-    "coverage_stats": "nextclade_genome_coverage_fraction",
+    "coverage_stats": "nextclade_stats_genome_coverage_fraction",
     "cdsCoverage": "nextclade_cds_coverage_fractions",
     "QC_overall_pct": "qc_genome_coverage_pct",
     "QC_cds_S": "qc_s_coverage_fraction",
@@ -95,8 +95,11 @@ PARTS = {f"{field}_{i}": field for field in LISTS for i in range(1, 5)}
 
 
 def chunks(value):
-    items = value.split(",")
-    return [",".join(items[i : i + 22]) or "NA" for i in (0, 22, 44)] + [",".join(items[66:]) or "NA"]
+    # The final report writer replaces embedded commas with semicolons.
+    delimiter = ";" if ";" in value else ","
+    items = value.split(delimiter)
+    groups = [delimiter.join(items[i : i + 22]) or "NA" for i in (0, 22, 44)]
+    return groups + [delimiter.join(items[66:]) or "NA"]
 
 
 def check_parts(row, n):
