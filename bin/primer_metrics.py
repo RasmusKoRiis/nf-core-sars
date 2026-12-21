@@ -95,7 +95,9 @@ def primer_name_aliases(primer_name: str) -> List[str]:
     return deduped
 
 
-def build_primer_db(primer_bed: pathlib.Path, primer_fasta: pathlib.Path, primer_set_name: str, output: pathlib.Path) -> None:
+def build_primer_db(
+    primer_bed: pathlib.Path, primer_fasta: pathlib.Path, primer_set_name: str, output: pathlib.Path
+) -> None:
     primer_sequences = load_fasta_sequences(primer_fasta)
     primer_sequences_ci = {k.upper(): v for k, v in primer_sequences.items()}
     primers: Dict[str, Dict] = {}
@@ -318,9 +320,7 @@ def write_mismatch_matrix(
         if "N" in best_segment.upper():
             continue
         distance_from_expected = abs(located_start - start)
-        percent_identity = (
-            ((len(primer_seq) - best_mismatch_count) / len(primer_seq)) * 100 if primer_seq else 0.0
-        )
+        percent_identity = ((len(primer_seq) - best_mismatch_count) / len(primer_seq)) * 100 if primer_seq else 0.0
 
         rows.append(
             {

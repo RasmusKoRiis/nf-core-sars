@@ -151,8 +151,7 @@ def load_primers_from_bed(
 
             if not span_matches and placement_source != "reference_match":
                 raise ValueError(
-                    f"Primer {name} has a BED span/sequence length mismatch and "
-                    "could not be safely placed."
+                    f"Primer {name} has a BED span/sequence length mismatch and " "could not be safely placed."
                 )
 
             if not span_matches and placement_source == "reference_match":
@@ -170,9 +169,7 @@ def load_primers_from_bed(
                     1 for observed, expected in zip(reference_sense_sequence, relocated_segment) if observed != expected
                 )
                 if relocated_mismatches != 0:
-                    raise ValueError(
-                        f"Primer {name} was relocated but still does not exactly match the reference."
-                    )
+                    raise ValueError(f"Primer {name} was relocated but still does not exactly match the reference.")
 
             records.append(
                 PrimerRecord(
