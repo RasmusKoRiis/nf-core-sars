@@ -336,7 +336,7 @@
                 },
                 "min_depth": {
                     "type": "integer",
-                    "default": 30,
+                    "default": 15,
                     "description": "Minimum depth threshold used for consensus masking."
                 },
                 "medaka_model": {

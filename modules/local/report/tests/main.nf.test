@@ -24,7 +24,7 @@ nextflow_process {
                 input[6] = file(params.local_test_data + '/module_test_samplesheet.csv', checkIfExists: true)
                 input[7] = "test_scheme"
                 input[8] = file(params.local_test_data + '/module_test_consensus.fasta', checkIfExists: true)
-                input[9] = file(params.local_test_data + '/module_test_consensus.fasta', checkIfExists: true)
+                input[9] = file(params.local_test_data + '/module_test_multifasta.fasta', checkIfExists: true)
                 input[10] = []
                 input[11] = "PipelineVersion=test"
                 """

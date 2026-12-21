@@ -2,7 +2,15 @@ repository_type: pipeline
 
 nf_core_version: 3.5.2
 
-lint: {}
+lint:
+  # This fork maintains its own documentation index and logo.
+  files_unchanged:
+    # These workflows use hosted runners and read-only pull request checks.
+    - .github/workflows/branch.yml
+    - .github/workflows/linting.yml
+    - .github/workflows/linting_comment.yml
+    - docs/README.md
+    - assets/nf-core-sars_logo_light.png
 
 template:
   org: nf-core

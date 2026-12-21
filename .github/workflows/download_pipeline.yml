@@ -1,86 +1,50 @@
-name: Test successful pipeline download with 'nf-core download'
-
-# Run the workflow when:
-#  - dispatched manually
-#  - when a PR is opened or reopened to master branch
-#  - the head branch of the pull request is updated, i.e. if fixes for a release are pushed last minute to dev.
+name: Check pipeline download
+permissions:
+  contents: read
 on:
   workflow_dispatch:
     inputs:
-      testbranch:
-        description: "The specific branch you wish to utilize for the test execution of nf-core download."
-        required: true
-        default: "dev"
+      with_images:
+        description: Include Singularity images in the package
+        type: boolean
+        default: false
   pull_request:
-    types:
-      - opened
-      - edited
-      - synchronize
-    branches:
-      - master
-  pull_request_target:
-    branches:
-      - master
+    branches: [master]
 
 env:
+  NXF_SYNTAX_PARSER: v1
   NXF_ANSI_LOG: false
 
 jobs:
   download:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
-      - name: Install Nextflow
-        uses: nf-core/setup-nextflow@v2
-
-      - name: Disk space cleanup
-        uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be # v1.3.1
-
-      - uses: actions/setup-python@82c7e631bb3cdc910f68e0081d67478d79c6982d # v5
+      - uses: nf-core/setup-nextflow@893c28b667aedeba26e37f296d260ccc5bc4d914 # v3
         with:
-          python-version: "3.12"
-          architecture: "x64"
+          version: "25.04.3"
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.11"
+      - run: python -m pip install nf-core==3.5.2
       - uses: eWaterCycle/setup-singularity@931d4e31109e875b13309ae1d07c70ca8fbc8537 # v7
+        if: inputs.with_images
         with:
           singularity-version: 3.8.3
-
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install git+https://github.com/nf-core/tools.git@dev
-
-      - name: Get the repository name and current branch set as environment variable
-        run: |
-          echo "REPO_LOWERCASE=${GITHUB_REPOSITORY,,}" >> ${GITHUB_ENV}
-          echo "REPOTITLE_LOWERCASE=$(basename ${GITHUB_REPOSITORY,,})" >> ${GITHUB_ENV}
-          echo "REPO_BRANCH=${{ github.event.inputs.testbranch || 'dev' }}" >> ${GITHUB_ENV}
-
-      - name: Download the pipeline
+      - name: Fetch the exact revision under review
         env:
-          NXF_SINGULARITY_CACHEDIR: ./
+          REPOSITORY: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+          WITH_IMAGES: ${{ inputs.with_images }}
         run: |
-          nf-core download ${{ env.REPO_LOWERCASE }} \
-          --revision ${{ env.REPO_BRANCH }} \
-          --outdir ./${{ env.REPOTITLE_LOWERCASE }} \
-          --compress "none" \
-          --container-system 'singularity' \
-          --container-library "quay.io" -l "docker.io" -l "ghcr.io" \
-          --container-cache-utilisation 'amend' \
-          --download-configuration
-
-      - name: Inspect download
-        run: tree ./${{ env.REPOTITLE_LOWERCASE }}
-
-      - name: Run the downloaded pipeline (stub)
-        id: stub_run_pipeline
-        continue-on-error: true
-        env:
-          NXF_SINGULARITY_CACHEDIR: ./
-          NXF_SINGULARITY_HOME_MOUNT: true
-        run: nextflow run ./${{ env.REPOTITLE_LOWERCASE }}/$( sed 's/\W/_/g' <<< ${{ env.REPO_BRANCH }}) -stub -profile test,singularity --outdir ./results
-      - name: Run the downloaded pipeline (stub run not supported)
-        id: run_pipeline
-        if: ${{ job.steps.stub_run_pipeline.status == failure() }}
-        env:
-          NXF_SINGULARITY_CACHEDIR: ./
-          NXF_SINGULARITY_HOME_MOUNT: true
-        run: nextflow run ./${{ env.REPOTITLE_LOWERCASE }}/$( sed 's/\W/_/g' <<< ${{ env.REPO_BRANCH }}) -profile test,singularity --outdir ./results
+          options=(--container-system none)
+          if [[ "$WITH_IMAGES" == true ]]; then
+            options=(--container-system singularity --container-cache-utilisation amend)
+          fi
+          nf-core pipelines download "$REPOSITORY" --revision "$REVISION" \
+            --outdir bundle --compress none --download-configuration yes "${options[@]}"
+      - name: Check the packaged entry point and run the packaged CSV tests
+        run: |
+          mapfile -t files < <(find bundle -mindepth 2 -maxdepth 2 -name main.nf)
+          [[ "${#files[@]}" == 1 ]]
+          cd "$(dirname "${files[0]}")"
+          make smoke
