@@ -50,8 +50,11 @@ workflow NFCORE_SARS {
 */
 
 workflow {
-
     main:
+    if (!(params.report_schema in ['legacy', 'both', 'v2'])) {
+        error "Use --report_schema legacy, both or v2."
+    }
+
     PIPELINE_INITIALISATION(
         params.version,
         params.validate_params,

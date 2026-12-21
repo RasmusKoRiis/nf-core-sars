@@ -14,6 +14,7 @@ include { DEPTH_ANALYSIS     } from '../modules/local/depth_analysis/main'
 include { NEXTCLADE          } from '../modules/local/nextclade/main'
 include { PRIMER_MISMATCH    } from '../modules/local/primer_mismatch/main'
 include { PRIMER_CHECK_RUN   } from '../subworkflows/local/primer_check/main'
+include { REPORT_SCHEMA } from '../modules/local/report_schema/main'
 include { REPORT             } from '../modules/local/report/main'
 include { TABLELOOKUP        } from '../modules/local/tablelookup/main'
 
@@ -269,6 +270,14 @@ workflow SARSCOVSEQ {
         ch_report_tool_versions.collect(),
         reportVersionControlMetadata
     )
+
+    if (params.report_schema in ['both', 'v2']) {
+        REPORT_SCHEMA(
+            REPORT.out.report.mix(REPORT.out.report_with_versions, REPORT.out.report_without_versions),
+            file("$projectDir/bin/report_schema.py", checkIfExists: true),
+            'fastq'
+        )
+    }
 
     if (params.primer_check) {
         PRIMER_CHECK_RUN(

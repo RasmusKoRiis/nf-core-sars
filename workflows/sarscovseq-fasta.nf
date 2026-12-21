@@ -6,6 +6,7 @@
 
 include { CSV_CONVERSION } from '../modules/local/csv_conversion/main'
 include { NEXTCLADE      } from '../modules/local/nextclade/main'
+include { REPORT_SCHEMA } from '../modules/local/report_schema/main'
 include { REPORTFASTA    } from '../modules/local/report-fasta/main'
 include { SPLIT_FASTA    } from '../modules/local/split_fasta/main'
 include { PRIMER_CHECK_RUN } from '../subworkflows/local/primer_check/main'
@@ -119,6 +120,14 @@ workflow SARSCOVSEQFASTA {
         reportVersionControlMetadata,
         ch_single_seq.map { meta, fasta -> fasta }.collect()
     )
+
+    if (params.report_schema in ['both', 'v2']) {
+        REPORT_SCHEMA(
+            REPORTFASTA.out.report.mix(REPORTFASTA.out.report_with_versions, REPORTFASTA.out.report_without_versions),
+            file("$projectDir/bin/report_schema.py", checkIfExists: true),
+            'fasta'
+        )
+    }
 
     if (params.primer_check) {
         PRIMER_CHECK_RUN(

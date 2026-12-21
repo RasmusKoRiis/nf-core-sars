@@ -23,6 +23,7 @@ usage() {
     echo "  -r <run>           Specify the run name (e.g., INF077) (required)"
     echo "  -p <primer>        Specify the primer version (e.g., V5.4.2)"
     echo "  -a <agens>         Specify agens (e.g., sars) (required)"
+    echo "  -S <schema>        Report CSV headers (legacy, both or v2, default legacy)"
     echo "  -s <season>        Specify the season directory of the fastq files on the N-drive (e.g., Ses2425)"
     echo "  -y <year>          Specify the year directory of the fastq files on the N-drive (required)"
     echo "  -v <validation>    Specify validation flag (e.g., VER)"
@@ -60,6 +61,7 @@ SEASON=""
 YEAR=""
 PRIMER=""
 VALIDATION_FLAG=""
+REPORT_SCHEMA="legacy"
 PIPELINE_BRANCH="master"
 PRIMER_CHECK_PCR="${PRIMER_CHECK_PCR:-/mnt/tempdata/sars_db/pcr-primers}"
 PRIMER_CHECK_CONTAINER="${PRIMER_CHECK_CONTAINER:-ghcr.io/rasmuskoriis/primer-checker:latest}"
@@ -79,6 +81,14 @@ while [ "$#" -gt 0 ]; do
         -r|--run) RUN="${2:?Missing value for $1}"; shift 2 ;;
         -p|--primer) PRIMER="${2:?Missing value for $1}"; shift 2 ;;
         -a|--agens) AGENS="${2:?Missing value for $1}"; shift 2 ;;
+        -S|--report-schema|--report_schema)
+            REPORT_SCHEMA="${2:?Missing value for $1}"
+            case "$REPORT_SCHEMA" in
+                legacy|both|v2) ;;
+                *) echo "Expected legacy, both or v2 for -S" >&2; exit 1 ;;
+            esac
+            shift 2
+            ;;
         -s|--season) SEASON="${2:?Missing value for $1}"; shift 2 ;;
         -y|--year) YEAR="${2:?Missing value for $1}"; shift 2 ;;
         -v|--validation) VALIDATION_FLAG="${2:?Missing value for $1}"; shift 2 ;;
@@ -631,6 +641,10 @@ NEXTFLOW_INPUT_ARGS=(
     --file "$PIPELINE_FILE"
     --igenomes_ignore
 )
+# Older revisions do not declare this option. Keep the default invocation intact.
+if [ "$REPORT_SCHEMA" != legacy ]; then
+    NEXTFLOW_INPUT_ARGS+=(--report_schema "$REPORT_SCHEMA")
+fi
 
 if [ "$PIPELINE_FILE" = "fasta-workflow" ]; then
     NEXTFLOW_INPUT_ARGS+=(
